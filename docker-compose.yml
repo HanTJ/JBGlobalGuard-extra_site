@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: postgres
+    volumes:
+      - ./init-postgres/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  flight:
+    build:
+      context: ./flight
+      dockerfile: Dockerfile
+    ports:
+      - "39810:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/flight_db
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  sns:
+    build:
+      context: ./sns
+      dockerfile: Dockerfile
+    ports:
+      - "39820:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/sns_db
+      AUTH_SECRET: tempselection # Added for NextAuth
+      AUTH_TRUST_HOST: "true"
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  telecom:
+    build:
+      context: ./telecom
+      dockerfile: Dockerfile
+    ports:
+      - "39830:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/telecom_db
+      AUTH_SECRET: tempselection # Added for NextAuth
+      AUTH_TRUST_HOST: "true"
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
