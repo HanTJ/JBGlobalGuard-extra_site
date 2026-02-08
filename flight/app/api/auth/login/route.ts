@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
         (await cookies()).set('userId', user.id, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
+            secure: false, // process.env.NODE_ENV === 'production', -> Disabled for IP testing
             maxAge: 60 * 60 * 24 * 7, // 1 week
             path: '/',
         });
