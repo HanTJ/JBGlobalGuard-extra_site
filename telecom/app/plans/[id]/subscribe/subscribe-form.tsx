@@ -10,8 +10,9 @@ function SubmitButton() {
     const { pending } = useFormStatus()
     return (
         <Button size="lg" className="w-full bg-indigo-600 hover:bg-indigo-700" type="submit" disabled={pending}>
-            {pending ? "처리 중..." : "구독 및 결제하기"}
+            {pending ? "처리 중..." : "구독하기"}
         </Button>
+        </Button >
     )
 }
 

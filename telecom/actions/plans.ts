@@ -32,24 +32,13 @@ export async function subscribeToPlan(planId: string, prevState: any, formData: 
     }
 
     try {
-        // Transaction to create subscription and payment
-        await prisma.$transaction(async (tx) => {
-            const sub = await tx.subscription.create({
-                data: {
-                    userId: session.user.id,
-                    planId: plan.id,
-                    status: "ACTIVE",
-                    nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days later
-                },
-            })
-
-            await tx.payment.create({
-                data: {
-                    subscriptionId: sub.id,
-                    amount: plan.price,
-                    status: "COMPLETED",
-                },
-            })
+        await prisma.subscription.create({
+            data: {
+                userId: session.user.id,
+                planId: plan.id,
+                status: "ACTIVE",
+                nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days later
+            },
         })
 
         revalidatePath("/dashboard")

@@ -1,12 +1,6 @@
 import { PrismaClient } from '@prisma/client'
-import { Pool } from 'pg'
-import { PrismaPg } from '@prisma/adapter-pg'
-import 'dotenv/config'
 
-const connectionString = process.env.DATABASE_URL!
-const pool = new Pool({ connectionString })
-const adapter = new PrismaPg(pool)
-const prisma = new PrismaClient({ adapter })
+const prisma = new PrismaClient()
 
 async function main() {
     const plans = [
@@ -40,24 +34,6 @@ async function main() {
         },
     ]
 
-    for (const plan of plans) {
-        await prisma.plan.upsert({
-            where: { id: plan.name }, // This will fail if ID is not name. ID is cuid. 
-            // We should use create, or check by name. 
-            // But we can't upsert by non-unique name. 
-            // Let's just delete all and create, or findFirst.
-            update: {},
-            create: plan,
-        }).catch(async () => {
-            // fallback if upsert fails or logic check
-            const existing = await prisma.plan.findFirst({ where: { name: plan.name } })
-            if (!existing) {
-                await prisma.plan.create({ data: plan })
-            }
-        })
-    }
-
-    // Correct approach:
     console.log("Seeding plans...")
     for (const plan of plans) {
         const existing = await prisma.plan.findFirst({ where: { name: plan.name } })

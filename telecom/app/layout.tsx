@@ -33,7 +33,10 @@ export default async function RootLayout({
               <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-200">
                 <Link href="/plans" className="hover:text-indigo-600 transition-colors">요금제</Link>
                 {session && (
-                  <Link href="/dashboard" className="hover:text-indigo-600 transition-colors">내 정보</Link>
+                  <>
+                    <Link href="/billing" className="hover:text-indigo-600 transition-colors">요금 납부</Link>
+                    <Link href="/dashboard" className="hover:text-indigo-600 transition-colors">내 정보</Link>
+                  </>
                 )}
               </nav>
             </div>
