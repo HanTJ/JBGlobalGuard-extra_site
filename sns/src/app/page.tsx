@@ -3,7 +3,15 @@ import PostForm from "@/components/PostForm";
 import PostList from "@/components/PostList";
 import Link from "next/link";
 
-export default async function Home() {
+export const dynamic = 'force-dynamic';
+
+export default async function Home(props: {
+  searchParams?: Promise<{
+    page?: string;
+  }>;
+}) {
+  const searchParams = await props.searchParams;
+  const page = Number(searchParams?.page) || 1;
   const session = await auth();
 
   return (
@@ -62,7 +70,7 @@ export default async function Home() {
           </div>
         )}
         <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 px-2">최신 글</h3>
-        <PostList />
+        <PostList page={page} />
       </main>
     </div>
   );

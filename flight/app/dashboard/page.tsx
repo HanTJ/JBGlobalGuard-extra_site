@@ -15,6 +15,7 @@ interface Ticket {
 export default function Dashboard() {
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [loading, setLoading] = useState(true);
+    const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
     useEffect(() => {
         fetch('/api/bookings')
@@ -33,11 +34,10 @@ export default function Dashboard() {
     }, []);
 
     const handleCancel = async (id: string) => {
-        if (!confirm('정말 이 항공편 예약을 취소하시겠습니까?')) return;
-
         const res = await fetch(`/api/bookings/${id}`, { method: 'PATCH' });
         if (res.ok) {
             setTickets(tickets.map(t => t.ticket_id === id ? { ...t, status: 'CANCELLED' } : t));
+            setConfirmCancelId(null);
         } else {
             alert('예약 취소에 실패했습니다.');
         }
@@ -87,12 +87,29 @@ export default function Dashboard() {
                                 </div>
 
                                 {ticket.status === 'BOOKED' && (
-                                    <button
-                                        onClick={() => handleCancel(ticket.ticket_id)}
-                                        className="w-full py-2 border border-red-200 text-red-600 font-semibold rounded hover:bg-red-50 transition"
-                                    >
-                                        예약 취소
-                                    </button>
+                                    confirmCancelId === ticket.ticket_id ? (
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => handleCancel(ticket.ticket_id)}
+                                                className="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded transition"
+                                            >
+                                                확인
+                                            </button>
+                                            <button
+                                                onClick={() => setConfirmCancelId(null)}
+                                                className="flex-1 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded transition"
+                                            >
+                                                취소
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button
+                                            onClick={() => setConfirmCancelId(ticket.ticket_id)}
+                                            className="w-full py-2 border border-red-200 text-red-600 font-semibold rounded hover:bg-red-50 transition"
+                                        >
+                                            예약 취소
+                                        </button>
+                                    )
                                 )}
                             </div>
                         </div>

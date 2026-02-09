@@ -18,7 +18,10 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
 
   const handleBook = async (flight: typeof MOCK_FLIGHTS[0]) => {
+    if (!confirm(`${flight.destination}행 항공권을 예매하시겠습니까?`)) return;
+
     setLoading(true);
+    setSelectedFlight(flight.id);
     // Simulate payment
     await new Promise(r => setTimeout(r, 1000));
 
@@ -34,15 +37,18 @@ export default function Home() {
     });
 
     if (res.ok) {
+      alert('예약이 완료되었습니다!');
       router.push('/dashboard');
     } else {
       if (res.status === 401) {
+        alert('로그인이 필요합니다.');
         router.push('/login');
       } else {
         alert('예약 실패. 다시 시도해주세요.');
       }
     }
     setLoading(false);
+    setSelectedFlight(null);
   };
 
   return (
@@ -56,8 +62,11 @@ export default function Home() {
           <p className="text-xl text-sky-100 mb-8 max-w-2xl mx-auto">
             최상의 서비스와 안전한 비행으로 고객님의 여행을 특별하게 만들어 드립니다.
           </p>
-          <button className="bg-white text-sky-600 hover:bg-sky-50 font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105" onClick={() => document.getElementById('flights')?.scrollIntoView({ behavior: 'smooth' })}>
-            항공권 예매하기
+          <button
+            className="bg-white text-sky-600 hover:bg-sky-50 font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105"
+            onClick={() => router.push('/search')}
+          >
+            항공권 검색하기
           </button>
         </div>
       </div>
@@ -89,7 +98,7 @@ export default function Home() {
                 <button
                   onClick={() => handleBook(flight)}
                   className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition flex justify-center items-center gap-2"
-                  disabled={loading}
+                  disabled={loading && selectedFlight === flight.id}
                 >
                   {loading && selectedFlight === flight.id ? '처리중...' : '예약하기'}
                 </button>

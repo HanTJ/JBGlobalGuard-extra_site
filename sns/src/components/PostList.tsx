@@ -2,30 +2,46 @@ import { prisma } from '@/lib/prisma';
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
-async function getPosts() {
+import Link from 'next/link';
+
+const POSTS_PER_PAGE = 10;
+
+import { unstable_noStore as noStore } from 'next/cache';
+
+async function getPosts(page: number) {
+    noStore();
     try {
-        const posts = await prisma.post.findMany({
-            include: {
-                author: {
-                    select: {
-                        name: true,
-                        email: true,
+        const skip = (page - 1) * POSTS_PER_PAGE;
+        const [posts, totalCount] = await Promise.all([
+            prisma.post.findMany({
+                skip,
+                take: POSTS_PER_PAGE,
+                include: {
+                    author: {
+                        select: {
+                            name: true,
+                            email: true,
+                        },
                     },
                 },
-            },
-            orderBy: {
-                createdAt: 'desc',
-            },
-        });
-        return posts;
+                orderBy: {
+                    createdAt: 'desc',
+                },
+            }),
+            prisma.post.count(),
+        ]);
+        return { posts, totalCount };
     } catch (error) {
         console.error('Failed to fetch posts:', error);
-        return [];
+        return { posts: [], totalCount: 0 };
     }
 }
 
-export default async function PostList() {
-    const posts = await getPosts();
+export default async function PostList({ page = 1 }: { page?: number }) {
+    console.log('PostList page prop:', page);
+    const { posts, totalCount } = await getPosts(page);
+    console.log('Fetched posts count:', posts.length, 'Total posts:', totalCount);
+    const totalPages = Math.ceil(totalCount / POSTS_PER_PAGE);
 
     if (posts.length === 0) {
         return (
@@ -57,6 +73,44 @@ export default async function PostList() {
                     </p>
                 </div>
             ))}
+
+            <div className="flex justify-between items-center mt-6 pt-4 border-t dark:border-gray-700">
+                {page > 1 ? (
+                    <Link
+                        href={`/?page=${page - 1}`}
+                        className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700"
+                    >
+                        이전
+                    </Link>
+                ) : (
+                    <button
+                        disabled
+                        className="px-4 py-2 border border-gray-200 rounded-md text-sm font-medium text-gray-400 bg-gray-50 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600 dark:border-gray-700"
+                    >
+                        이전
+                    </button>
+                )}
+
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                    {page} / {totalPages || 1} 페이지
+                </span>
+
+                {page < totalPages ? (
+                    <Link
+                        href={`/?page=${page + 1}`}
+                        className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700"
+                    >
+                        다음
+                    </Link>
+                ) : (
+                    <button
+                        disabled
+                        className="px-4 py-2 border border-gray-200 rounded-md text-sm font-medium text-gray-400 bg-gray-50 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600 dark:border-gray-700"
+                    >
+                        다음
+                    </button>
+                )}
+            </div>
         </div>
     );
 }
